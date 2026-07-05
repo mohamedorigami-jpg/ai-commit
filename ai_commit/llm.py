@@ -58,7 +58,7 @@ def _call_openai(cfg: dict, prompt: str) -> str:
             {"role": "user", "content": prompt},
         ],
         "temperature": 0.3,
-        "max_tokens": 300,
+        "max_tokens": 600,
     }
 
     with httpx.Client(timeout=30) as client:
@@ -80,7 +80,7 @@ def _call_anthropic(cfg: dict, prompt: str) -> str:
     }
     payload = {
         "model": model,
-        "max_tokens": 300,
+        "max_tokens": 600,
         "system": SYSTEM_PROMPT,
         "messages": [
             {"role": "user", "content": prompt},

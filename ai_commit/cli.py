@@ -16,8 +16,9 @@ from . import config as cfgmod
 @click.option("--amend", is_flag=True, help="Regenerate last commit message")
 @click.option("--write", "hook_msg_file", default=None, flag_value="AUTO", help="Write generated message (for git hooks). Pass --write=PATH, or set AI_COMMIT_HOOK_FILE env in the hook script.")
 @click.option("--style", default=None, help="Override commit style (conventional, imperative, short, detailed)")
+@click.option("--yes", "-y", "auto_yes", is_flag=True, default=False, help="Skip confirmation prompts")
 @click.pass_context
-def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style):
+def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style, auto_yes):
     """ai-commit: Write good git commit messages with any AI provider."""
     if ctx.invoked_subcommand is not None:
         return
@@ -36,7 +37,7 @@ def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style):
         return
 
     if amend:
-        _do_amend(style)
+        _do_amend(style, auto_yes)
         return
 
     if hook_msg_file:
@@ -48,10 +49,10 @@ def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style):
         _do_hook(path)
         return
 
-    _do_commit(stage, style)
+    _do_commit(stage, style, auto_yes)
 
 
-def _do_commit(stage: bool, style_override: str | None):
+def _do_commit(stage: bool, style_override: str | None, auto_yes: bool = False):
     """Generate and create a commit."""
     if not git.is_git_repo():
         click.echo("Error: Not in a git repo.", err=True)
@@ -81,7 +82,7 @@ def _do_commit(stage: bool, style_override: str | None):
 
     click.echo(f"\n--- Generated message ---\n{message}\n")
 
-    if not click.confirm("Create this commit?", default=True):
+    if not auto_yes and not click.confirm("Create this commit?", default=True):
         click.echo("Aborted.")
         return
 
@@ -92,7 +93,7 @@ def _do_commit(stage: bool, style_override: str | None):
         sys.exit(1)
 
 
-def _do_amend(style_override: str | None):
+def _do_amend(style_override: str | None, auto_yes: bool = False):
     """Regenerate last commit message."""
     if not git.is_git_repo():
         click.echo("Error: Not in a git repo.", err=True)
@@ -116,7 +117,7 @@ def _do_amend(style_override: str | None):
 
     click.echo(f"\n--- Generated message ---\n{message}\n")
 
-    if not click.confirm("Amend last commit with this message?", default=True):
+    if not auto_yes and not click.confirm("Amend last commit with this message?", default=True):
         click.echo("Aborted.")
         return
 
