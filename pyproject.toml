@@ -3,7 +3,7 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ai-commit"
+name = "aigitmsg"
 version = "0.2.0"
 description = "Write good git commit messages with any AI provider"
 readme = "README.md"

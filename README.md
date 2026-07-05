@@ -26,7 +26,7 @@ Every other AI commit tool locks you into one provider. OpenAI only. Anthropic o
 ## Install
 
 ```bash
-pip install ai-commit
+pip install aigitmsg
 ```
 
 Or from source:
