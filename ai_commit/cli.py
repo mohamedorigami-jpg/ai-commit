@@ -1,6 +1,7 @@
 """CLI entry point for ai-commit."""
 
 import sys
+import os
 import click
 
 from . import __version__, git, llm
@@ -13,10 +14,10 @@ from . import config as cfgmod
 @click.option("--setup", is_flag=True, help="Run interactive setup")
 @click.option("--stage/--no-stage", default=True, help="Auto-stage all changes before diffing")
 @click.option("--amend", is_flag=True, help="Regenerate last commit message")
+@click.option("--write", "hook_msg_file", default=None, flag_value="AUTO", help="Write generated message (for git hooks). Pass --write=PATH, or set AI_COMMIT_HOOK_FILE env in the hook script.")
 @click.option("--style", default=None, help="Override commit style (conventional, imperative, short, detailed)")
-@click.argument("hook_msg_file", required=False, default=None)
 @click.pass_context
-def main(ctx, install_hook, setup, stage, amend, style, hook_msg_file):
+def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style):
     """ai-commit: Write good git commit messages with any AI provider."""
     if ctx.invoked_subcommand is not None:
         return
@@ -40,7 +41,11 @@ def main(ctx, install_hook, setup, stage, amend, style, hook_msg_file):
 
     if hook_msg_file:
         # Called as hook: write message to COMMIT_EDITMSG file
-        _do_hook(hook_msg_file)
+        # If flag_value was "AUTO" (bare --write), look at git's env var
+        path = hook_msg_file
+        if path == "AUTO":
+            path = os.environ.get("AI_COMMIT_HOOK_FILE", "")
+        _do_hook(path)
         return
 
     _do_commit(stage, style)

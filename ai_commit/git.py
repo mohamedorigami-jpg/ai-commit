@@ -85,7 +85,7 @@ def install_hook() -> str:
     hook_script = """#!/bin/sh
 # ai-commit prepare-commit-msg hook
 # Generates commit message from staged diff before editor opens.
-exec ai-commit "$1"
+AI_COMMIT_HOOK_FILE="$1" exec ai-commit --write
 """
 
     os.makedirs(hooks_dir, exist_ok=True)
