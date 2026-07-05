@@ -13,10 +13,10 @@ from . import config as cfgmod
 @click.option("--setup", is_flag=True, help="Run interactive setup")
 @click.option("--stage/--no-stage", default=True, help="Auto-stage all changes before diffing")
 @click.option("--amend", is_flag=True, help="Regenerate last commit message")
-@click.option("--write", "-w", is_flag=False, flag_value="", help="Write generated message to file (for hooks)")
 @click.option("--style", default=None, help="Override commit style (conventional, imperative, short, detailed)")
+@click.argument("hook_msg_file", required=False, default=None)
 @click.pass_context
-def main(ctx, install_hook, setup, stage, amend, write, style):
+def main(ctx, install_hook, setup, stage, amend, style, hook_msg_file):
     """ai-commit: Write good git commit messages with any AI provider."""
     if ctx.invoked_subcommand is not None:
         return
@@ -38,9 +38,9 @@ def main(ctx, install_hook, setup, stage, amend, write, style):
         _do_amend(style)
         return
 
-    if write is not None or write == "":
+    if hook_msg_file:
         # Called as hook: write message to COMMIT_EDITMSG file
-        _do_hook(write)
+        _do_hook(hook_msg_file)
         return
 
     _do_commit(stage, style)
