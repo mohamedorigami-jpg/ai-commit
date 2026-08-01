@@ -17,8 +17,9 @@ from . import config as cfgmod
 @click.option("--write", "hook_msg_file", default=None, flag_value="AUTO", help="Write generated message (for git hooks). Pass --write=PATH, or set AI_COMMIT_HOOK_FILE env in the hook script.")
 @click.option("--style", default=None, help="Override commit style (conventional, imperative, short, detailed)")
 @click.option("--yes", "-y", "auto_yes", is_flag=True, default=False, help="Skip confirmation prompts")
+@click.option("--num", "-n", "num_suggestions", default=1, show_default=True, type=click.IntRange(1, 5), help="Generate N message candidates and pick one")
 @click.pass_context
-def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style, auto_yes):
+def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style, auto_yes, num_suggestions):
     """ai-commit: Write good git commit messages with any AI provider."""
     if ctx.invoked_subcommand is not None:
         return
@@ -37,7 +38,7 @@ def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style, auto_yes)
         return
 
     if amend:
-        _do_amend(style, auto_yes)
+        _do_amend(style, auto_yes, num_suggestions)
         return
 
     if hook_msg_file:
@@ -49,10 +50,24 @@ def main(ctx, install_hook, setup, stage, amend, hook_msg_file, style, auto_yes)
         _do_hook(path)
         return
 
-    _do_commit(stage, style, auto_yes)
+    _do_commit(stage, style, auto_yes, num_suggestions)
 
 
-def _do_commit(stage: bool, style_override: str | None, auto_yes: bool = False):
+def _pick_message(messages: list[str], num_suggestions: int, auto_yes: bool = False) -> str:
+    """Show numbered candidates and let the user pick. Returns chosen message."""
+    if num_suggestions <= 1 or auto_yes:
+        return messages[0]
+
+    click.echo("")
+    for i, msg in enumerate(messages, start=1):
+        click.echo(f"[{i}] {msg}")
+    click.echo("")
+
+    choice = click.prompt("Pick a message", type=click.IntRange(1, len(messages)), default=1, show_default=False)
+    return messages[choice - 1]
+
+
+def _do_commit(stage: bool, style_override: str | None, auto_yes: bool = False, num_suggestions: int = 1):
     """Generate and create a commit."""
     if not git.is_git_repo():
         click.echo("Error: Not in a git repo.", err=True)
@@ -73,13 +88,14 @@ def _do_commit(stage: bool, style_override: str | None, auto_yes: bool = False):
     cfg = cfgmod.load()
     style = style_override or cfg.get("style", "conventional")
 
-    click.echo("Generating commit message...", err=True)
+    click.echo(f"Generating {num_suggestions} commit message candidate{'s' if num_suggestions > 1 else ''}...", err=True)
     try:
-        message = llm.generate_commit_message(diff, style=style)
+        messages = llm.generate_commit_messages(diff, style=style, n=num_suggestions)
     except RuntimeError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
+    message = _pick_message(messages, num_suggestions, auto_yes)
     click.echo(f"\n--- Generated message ---\n{message}\n")
 
     if not auto_yes and not click.confirm("Create this commit?", default=True):
@@ -93,7 +109,7 @@ def _do_commit(stage: bool, style_override: str | None, auto_yes: bool = False):
         sys.exit(1)
 
 
-def _do_amend(style_override: str | None, auto_yes: bool = False):
+def _do_amend(style_override: str | None, auto_yes: bool = False, num_suggestions: int = 1):
     """Regenerate last commit message."""
     if not git.is_git_repo():
         click.echo("Error: Not in a git repo.", err=True)
@@ -108,13 +124,14 @@ def _do_amend(style_override: str | None, auto_yes: bool = False):
     cfg = cfgmod.load()
     style = style_override or cfg.get("style", "conventional")
 
-    click.echo("Generating amended message...", err=True)
+    click.echo(f"Generating {num_suggestions} amended message candidate{'s' if num_suggestions > 1 else ''}...", err=True)
     try:
-        message = llm.generate_commit_message(diff, style=style)
+        messages = llm.generate_commit_messages(diff, style=style, n=num_suggestions)
     except RuntimeError as e:
         click.echo(f"Error: {e}", err=True)
         sys.exit(1)
 
+    message = _pick_message(messages, num_suggestions, auto_yes)
     click.echo(f"\n--- Generated message ---\n{message}\n")
 
     if not auto_yes and not click.confirm("Amend last commit with this message?", default=True):

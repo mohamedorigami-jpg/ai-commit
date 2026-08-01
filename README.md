@@ -81,6 +81,24 @@ ai-commit --install-hook
 ai-commit --style conventional
 ai-commit --style short
 ai-commit --style detailed
+
+# Generate 3 candidates and pick one
+ai-commit -n 3
+
+# Skip confirmation prompts (CI/headless)
+ai-commit --yes
+```
+
+With `-n` (or `--num`), ai-commit generates that many distinct message candidates and lets you pick:
+
+```bash
+$ ai-commit -n 3
+Generating 3 commit message candidates...
+[1] feat(parser): add JSON schema validation for config files
+[2] feat(config): validate config against JSON Schema on load
+[3] refactor(config): surface clear errors for invalid config files
+
+Pick a message [1]: 2
 ```
 
 ### Git hook
